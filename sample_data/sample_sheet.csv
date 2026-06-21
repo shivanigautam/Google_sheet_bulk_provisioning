@@ -1,0 +1,6 @@
+Server Type,AWS Region,AZ,Instance Size,Qty,Env,Name
+EC2,us-east-1,a,t3.medium,3,prod,web-server
+database,Oregon,us-west-2b,db.t3.large,1,staging,primary-db
+s3,Ireland,,,,prod,assets-bucket
+kubernetes,Mumbai,ap-south-1a,m5.xlarge,5,prod,app-cluster
+compute,Frankfurt,b,t3.small,2,dev,worker

@@ -1,0 +1,106 @@
+<mxfile host="app.diagrams.net" modified="2024-06-20T00:00:00.000Z" agent="Mozilla/5.0" version="24.7.17" type="device">
+  <diagram id="flowE2E01" name="End-to-End Flow">
+    <mxGraphModel dx="1000" dy="1400" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="960" pageHeight="1320" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="start" value="User provides&#10;Google Sheet URL or CSV" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDEDED;strokeColor=#999999;arcSize=40;" vertex="1" parent="1">
+          <mxGeometry x="120" y="50" width="210" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="api1" value="POST /sessions" style="whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;" vertex="1" parent="1">
+          <mxGeometry x="125" y="142" width="200" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="ingest" value="Ingestion&#10;URL -&gt; CSV export -&gt; rows&#10;(ingestion.py)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+          <mxGeometry x="120" y="226" width="210" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="map" value="Header Mapping&#10;synonyms + fuzzy -&gt; confidence&#10;(mapping.py)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+          <mxGeometry x="120" y="326" width="210" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="val" value="Validation + Value Resolution&#10;required / region / AZ / count,&#10;alias -&gt; canonical (validation.py)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+          <mxGeometry x="105" y="426" width="240" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="dec1" value="Ambiguity&#10;or errors?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;" vertex="1" parent="1">
+          <mxGeometry x="150" y="540" width="150" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="ready" value="status = ready&#10;return preview + header_map" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;" vertex="1" parent="1">
+          <mxGeometry x="120" y="694" width="210" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="api3" value="User reviews -&gt;&#10;POST /sessions/{id}/confirm" style="whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;" vertex="1" parent="1">
+          <mxGeometry x="120" y="788" width="210" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="dec2" value="ready and&#10;valid rows?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;" vertex="1" parent="1">
+          <mxGeometry x="150" y="888" width="150" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="plan" value="Build standardized plan&#10;(service.build_plan)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+          <mxGeometry x="120" y="1034" width="210" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="confirmed" value="status = confirmed&#10;return provisioning plan (JSON)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;" vertex="1" parent="1">
+          <mxGeometry x="120" y="1128" width="210" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="down" value="Downstream bulk provisioning&#10;queue / worker (out of scope)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDEDED;strokeColor=#999999;dashed=1;arcSize=40;" vertex="1" parent="1">
+          <mxGeometry x="120" y="1222" width="210" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="clar" value="status = needs_clarification&#10;return clarifications" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE6CC;strokeColor=#D79B00;" vertex="1" parent="1">
+          <mxGeometry x="430" y="560" width="230" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="answer" value="User answers&#10;POST /sessions/{id}/clarify" style="whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;" vertex="1" parent="1">
+          <mxGeometry x="430" y="694" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="failed" value="status = failed&#10;no usable column for&#10;a required field" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;" vertex="1" parent="1">
+          <mxGeometry x="730" y="552" width="200" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="err409" value="409 Conflict&#10;clarifications open /&#10;no valid rows" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;" vertex="1" parent="1">
+          <mxGeometry x="430" y="900" width="200" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="start" target="api1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="api1" target="ingest">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="ingest" target="map">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="map" target="val">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="val" target="dec1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="clean (confident)" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;" edge="1" parent="1" source="dec1" target="ready">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" value="ambiguous / low confidence" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;" edge="1" parent="1" source="dec1" target="clar">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="missing required" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;" edge="1" parent="1" source="dec1" target="failed">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="clar" target="answer">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" value="re-validate" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="answer" target="val">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="ready" target="api3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="api3" target="dec2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" value="yes" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;" edge="1" parent="1" source="dec2" target="plan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" value="no" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;" edge="1" parent="1" source="dec2" target="err409">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="plan" target="confirmed">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e16" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="confirmed" target="down">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

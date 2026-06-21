@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Bulk Cloud Provisioning — Tester</title>
+<style>
+  :root { --bg:#0f1419; --card:#1a2029; --line:#2b3441; --ink:#e6edf3;
+          --mut:#8b97a7; --ac:#4f9cf9; --ok:#3fb950; --warn:#d29922; --err:#f85149; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 system-ui,Segoe UI,Roboto,sans-serif;
+         background:var(--bg); color:var(--ink); }
+  .wrap { max-width:920px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:var(--mut); margin:0 0 20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px;
+          padding:16px; margin:14px 0; }
+  label { display:block; font-weight:600; margin:0 0 6px; }
+  textarea, input, select { width:100%; background:#0d1117; color:var(--ink);
+          border:1px solid var(--line); border-radius:7px; padding:9px 10px; font:inherit; }
+  textarea { min-height:120px; font-family:ui-monospace,Menlo,monospace; font-size:13px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  button { background:var(--ac); color:#06121f; border:0; border-radius:7px;
+           padding:9px 16px; font-weight:600; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--ac); border:1px solid var(--ac); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .badge { display:inline-block; padding:3px 10px; border-radius:20px; font-weight:700;
+           font-size:12px; text-transform:uppercase; letter-spacing:.5px; }
+  .b-ready{background:#10331c;color:var(--ok);} .b-need{background:#3a2e0a;color:var(--warn);}
+  .b-conf{background:#10331c;color:var(--ok);} .b-fail{background:#3a1413;color:var(--err);}
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { text-align:left; padding:7px 9px; border-bottom:1px solid var(--line); }
+  th { color:var(--mut); font-weight:600; }
+  .muted { color:var(--mut); }
+  .kv { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { background:#0d1117; border:1px solid var(--line); border-radius:6px; padding:3px 8px; font-size:12px; }
+  .clar { border-left:3px solid var(--warn); padding:10px 12px; margin:10px 0; background:#0d1117; border-radius:0 7px 7px 0; }
+  pre { background:#0d1117; border:1px solid var(--line); border-radius:7px; padding:12px;
+        overflow:auto; font-size:12.5px; }
+  .err { color:var(--err); } .warn { color:var(--warn); }
+  .hide { display:none; }
+  h3 { margin:18px 0 8px; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Bulk Cloud Provisioning — Tester</h1>
+  <p class="sub">Paste a public Google Sheet URL <em>or</em> CSV, then walk the
+     ingest → map → clarify → confirm flow.</p>
+
+  <div class="card">
+    <label>Google Sheet URL (optional)</label>
+    <input id="url" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=0"/>
+    <label style="margin-top:12px">…or CSV text</label>
+    <textarea id="csv">Server Type,AWS Region,AZ,Instance Size,Qty,Env,Name
+EC2,us-east-1,a,t3.medium,3,prod,web-server
+database,Oregon,us-west-2b,db.t3.large,1,staging,primary-db
+s3,Ireland,,,,prod,assets-bucket
+kubernetes,Mumbai,ap-south-1a,m5.xlarge,5,prod,app-cluster
+compute,Frankfurt,b,t3.small,2,dev,worker
+store,us-east-1,,,1,prod,media-store</textarea>
+    <div class="row" style="margin-top:12px">
+      <button id="go">Process sheet</button>
+      <button class="ghost" id="reset">Reset</button>
+      <span id="sid" class="muted"></span>
+    </div>
+  </div>
+
+  <div id="out" class="hide"></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let session = null;
+
+async function api(path, method="GET", body=null){
+  const r = await fetch(path, {
+    method, headers:{"Content-Type":"application/json"},
+    body: body ? JSON.stringify(body) : null
+  });
+  const data = await r.json();
+  if(!r.ok) throw new Error(data.detail || ("HTTP "+r.status));
+  return data;
+}
+
+function badge(status){
+  const map={ready:"b-ready",needs_clarification:"b-need",confirmed:"b-conf",failed:"b-fail"};
+  return `<span class="badge ${map[status]||""}">${status.replace(/_/g," ")}</span>`;
+}
+
+function render(s){
+  session = s;
+  $("#sid").textContent = "session: " + s.session_id;
+  const out = $("#out"); out.classList.remove("hide");
+
+  let html = `<div class="card"><div class="row" style="justify-content:space-between">
+      <strong>Status</strong> ${badge(s.status)}</div>`;
+
+  // header map
+  html += `<h3>Header mapping</h3><div class="kv">` +
+    (Object.keys(s.header_map).length
+      ? Object.entries(s.header_map).map(([k,v])=>`<span class="chip">${k} ← <b>${v}</b></span>`).join("")
+      : `<span class="muted">none</span>`) + `</div>`;
+
+  // errors / warnings
+  if(s.errors?.length) html += `<h3 class="err">Errors</h3>` +
+    s.errors.map(e=>`<div class="err">• ${e.message}</div>`).join("");
+  if(s.warnings?.length) html += `<h3 class="warn">Warnings</h3>` +
+    s.warnings.map(w=>`<div class="warn">• ${w.message}</div>`).join("");
+
+  // clarifications
+  if(s.clarifications?.length){
+    html += `<h3>Clarifications needed</h3>`;
+    s.clarifications.forEach(c=>{
+      html += `<div class="clar"><div>${c.question}</div>
+        <select data-cid="${c.id}" style="margin-top:6px">
+          ${c.options.map(o=>`<option value="${o}">${o}</option>`).join("")}
+        </select></div>`;
+    });
+    html += `<button id="submitClar" style="margin-top:6px">Submit answers</button>`;
+  }
+
+  // preview table
+  if(s.preview?.length){
+    const cols=["name","service","region","availability_zone","instance_size","count","environment","valid"];
+    html += `<h3>Preview</h3><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>`;
+    s.preview.forEach(r=>{
+      html += `<tr>${cols.map(c=>{
+        let v = r[c]; if(v===undefined||v===null) v="—";
+        if(c==="valid") v = r.valid ? "✓" : `<span class="err">✗</span>`;
+        return `<td>${v}</td>`;
+      }).join("")}</tr>`;
+    });
+    html += `</tbody></table>`;
+  }
+  html += `</div>`;
+
+  // confirm
+  if(s.status==="ready")
+    html += `<div class="card"><button id="confirm">Confirm &amp; generate plan</button></div>`;
+
+  out.innerHTML = html;
+
+  $("#submitClar")?.addEventListener("click", submitClar);
+  $("#confirm")?.addEventListener("click", confirm);
+}
+
+async function process(){
+  try{
+    const url=$("#url").value.trim(), csv=$("#csv").value.trim();
+    const body = url ? {sheet_url:url} : {csv_text:csv};
+    render(await api("/sessions","POST",body));
+  }catch(e){ alert("Error: "+e.message); }
+}
+
+async function submitClar(){
+  const answers={};
+  document.querySelectorAll("select[data-cid]").forEach(s=>answers[s.dataset.cid]=s.value);
+  try{ render(await api(`/sessions/${session.session_id}/clarify`,"POST",{answers})); }
+  catch(e){ alert("Error: "+e.message); }
+}
+
+async function confirm(){
+  try{
+    const res = await api(`/sessions/${session.session_id}/confirm`,"POST");
+    session.status="confirmed";
+    const out=$("#out");
+    out.innerHTML += `<div class="card"><div class="row" style="justify-content:space-between">
+      <strong>Provisioning plan</strong> ${badge("confirmed")}</div>
+      <p class="muted">${res.message}</p>
+      <pre>${JSON.stringify(res.plan,null,2)}</pre></div>`;
+  }catch(e){ alert("Error: "+e.message); }
+}
+
+$("#go").addEventListener("click", process);
+$("#reset").addEventListener("click", ()=>{
+  session=null; $("#out").classList.add("hide"); $("#out").innerHTML="";
+  $("#sid").textContent=""; $("#url").value="";
+});
+</script>
+</body>
+</html>
